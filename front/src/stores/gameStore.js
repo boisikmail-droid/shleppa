@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import api from '../services/api'
+import api, { isTurnConnectionError } from '../services/api'
 import {
   applyGuessDifficultyUpdate,
   pickNextWord,
@@ -208,10 +208,9 @@ export const useGameStore = defineStore('game', {
           this.screen = 'correction'
         }
       } catch (err) {
-        this.syncError =
-          err.response?.data?.error ||
-          err.message ||
-          'Не удалось начать ход. Проверьте сеть.'
+        this.syncError = isTurnConnectionError(err)
+          ? 'Сервер не ответил. Проверьте сеть и нажмите «Готов» ещё раз.'
+          : err.response?.data?.error || err.message || 'Не удалось начать ход.'
         this.screen = 'waiting'
         throw err
       } finally {
@@ -352,10 +351,9 @@ export const useGameStore = defineStore('game', {
 
         return data
       } catch (err) {
-        this.syncError =
-          err.response?.data?.error ||
-          err.message ||
-          'Не удалось отправить итоги. Проверьте сеть и нажмите ещё раз.'
+        this.syncError = isTurnConnectionError(err)
+          ? 'Сервер не ответил. Проверьте сеть и нажмите «Отправить снова».'
+          : err.response?.data?.error || err.message || 'Не удалось отправить итоги.'
         this.screen = 'correction'
         throw err
       } finally {

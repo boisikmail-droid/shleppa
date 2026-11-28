@@ -23,6 +23,21 @@ async function withRetry(fn, maxRetries = 3) {
   throw lastError
 }
 
+export function isTurnConnectionError(error) {
+  return ['ECONNABORTED', 'ETIMEDOUT', 'ERR_NETWORK'].includes(error.code) ||
+    [408, 502, 503, 504].includes(error.response?.status)
+}
+
+async function syncTurn(path, body) {
+  try {
+    return await api.post(path, body, { timeout: 15000 })
+  } catch (error) {
+    if (!isTurnConnectionError(error)) throw error
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    return api.post(path, body, { timeout: 15000 })
+  }
+}
+
 export default {
   createSession(payload) {
     return withRetry(() => api.post('/session/start', payload))
@@ -37,7 +52,7 @@ export default {
   },
 
   startTurn(sessionId, playerId) {
-    return api.post('/game/turn/start', { session_id: sessionId, player_id: playerId })
+    return syncTurn('/game/turn/start', { session_id: sessionId, player_id: playerId })
   },
 
   finishTurn(sessionId, turnId, corrections, actions = [], lastWord = null) {
@@ -50,6 +65,6 @@ export default {
     if (lastWord) {
       body.last_word = lastWord
     }
-    return api.post('/game/turn/finish', body)
+    return syncTurn('/game/turn/finish', body)
   },
 }

@@ -18,6 +18,7 @@ use App\Repository\RoundProgressRepository;
 use App\Repository\TeamDifficultyStateRepository;
 use App\Repository\TurnLogRepository;
 use App\Repository\WordRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 class GameSessionService
@@ -175,6 +176,7 @@ class GameSessionService
         $quotas = DifficultyConfig::allocateCounts($weights, $totalWords);
         $selectedIds = [];
         $catCount = count($categories);
+        shuffle($categories);
 
         foreach ($quotas as $difficulty => $need) {
             if ($need <= 0) {
@@ -214,12 +216,24 @@ class GameSessionService
                     $selectedIds[] = $word->getId();
                 }
             }
+
+            // Следующий уровень раздаёт остаток с места, где остановился предыдущий.
+            $categories = array_merge(array_slice($categories, $extra), array_slice($categories, 0, $extra));
         }
 
         return array_values(array_unique($selectedIds));
     }
 
     public function startTurn(GameSession $session, int $playerId): GameTurn
+    {
+        return $this->entityManager->wrapInTransaction(function () use ($session, $playerId): GameTurn {
+            $this->entityManager->refresh($session, LockMode::PESSIMISTIC_WRITE);
+
+            return $this->openTurn($session, $playerId);
+        });
+    }
+
+    private function openTurn(GameSession $session, int $playerId): GameTurn
     {
         $player = $this->entityManager->find(Player::class, $playerId);
         if (!$player || $session->getCurrentPlayer()?->getId() !== $playerId) {
@@ -448,6 +462,20 @@ class GameSessionService
         array $actions = [],
         ?array $lastWord = null,
     ): array {
+        return $this->entityManager->wrapInTransaction(function () use ($session, $turnId, $correctionsList, $actions, $lastWord): array {
+            $this->entityManager->refresh($session, LockMode::PESSIMISTIC_WRITE);
+
+            return $this->completeTurn($session, $turnId, $correctionsList, $actions, $lastWord);
+        });
+    }
+
+    private function completeTurn(
+        GameSession $session,
+        int $turnId,
+        array $correctionsList,
+        array $actions,
+        ?array $lastWord,
+    ): array {
         $turn = $this->gameTurnRepository->find($turnId);
         if (!$turn) {
             throw new \InvalidArgumentException('Turn not found');
@@ -458,7 +486,9 @@ class GameSessionService
         }
 
         if ($turn->isFinished()) {
-            throw new \InvalidArgumentException('Turn already finished');
+            return array_merge($this->getState($session), [
+                'game_finished' => $session->getStatus() === GameSession::STATUS_FINISHED,
+            ]);
         }
 
         if ($session->getStatus() === GameSession::STATUS_FINISHED) {
