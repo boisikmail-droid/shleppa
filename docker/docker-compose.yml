@@ -20,7 +20,7 @@ services:
   php:
     build:
       context: ../back
-      dockerfile: Dockerfile.fpm
+      dockerfile: Dockerfile.fpm.prod
     container_name: hat_php
     environment:
       DATABASE_URL: mysql://hat_user:hat_password@db:3306/hat_game?serverVersion=8.0
@@ -36,7 +36,7 @@ services:
         condition: service_healthy
 
   nginx:
-    image: newinterface-nginx:latest
+    image: nginx:alpine
     container_name: hat_backend
     volumes:
       - ../back:/var/www/html:ro
@@ -47,12 +47,12 @@ services:
       - php
 
   frontend:
-    image: newinterface-frontend-nodejs:latest
+    image: node:22-bookworm
     container_name: hat_frontend
     working_dir: /app
     environment:
       VITE_API_PROXY_TARGET: http://nginx:80
-    command: sh -c "if [ ! -d node_modules/vite ]; then npm install; fi && npm run dev -- --host 0.0.0.0 --port 5173"
+    command: sh -c "if [ ! -d node_modules/vite ]; then npm ci; fi && npm run dev -- --host 0.0.0.0 --port 5173"
     ports:
       - "5173:5173"
     depends_on:
