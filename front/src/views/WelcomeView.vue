@@ -443,6 +443,41 @@ onMounted(async () => {
   transform: translateX(4px);
 }
 
+html[data-theme='noir'] .welcome__mark {
+  letter-spacing: 0;
+  line-height: 0.94;
+  text-shadow: 0 6px 28px var(--title-glow);
+}
+
+html[data-theme='noir'] .welcome__title {
+  max-width: 24ch;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+html[data-theme='noir'] .welcome__beams {
+  display: none;
+}
+
+html[data-theme='noir'] .welcome__words {
+  opacity: 0.52;
+}
+
+html[data-theme='noir'] .welcome__cta {
+  animation: none;
+}
+
+html[data-theme='noir'] .welcome__cta:not(.welcome__cta--secondary) {
+  box-shadow: var(--btn-shadow);
+}
+
+html[data-theme='noir'] .welcome__cta-label {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
 @keyframes brandIn {
   from {
     opacity: 0;

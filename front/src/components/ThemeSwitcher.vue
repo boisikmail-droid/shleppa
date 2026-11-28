@@ -101,19 +101,18 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 }
 
 .theme-switcher__swatch[data-theme-preview='noir'] {
-  background: linear-gradient(135deg, #e8c547 0%, #8f1d2c 100%);
+  background: linear-gradient(135deg, #f3d098 0%, #783e4d 100%);
+}
+
+html[data-theme='noir'] .theme-switcher__toggle,
+html[data-theme='noir'] .theme-switcher__option-name {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .theme-switcher__swatch[data-theme-preview='neon'] {
   background: linear-gradient(135deg, #2de2e6 0%, #ff2e90 100%);
-}
-
-.theme-switcher__swatch[data-theme-preview='daylight'] {
-  background: linear-gradient(135deg, #4a6f74 0%, #c8c4bb 100%);
-}
-
-.theme-switcher__swatch[data-theme-preview='fog'] {
-  background: linear-gradient(135deg, #2f4558 0%, #a7b0b9 100%);
 }
 
 .theme-switcher__swatch[data-theme-preview='grove'] {

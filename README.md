@@ -23,7 +23,7 @@ docker compose up --build
 | Backend  | http://localhost:8080  |
 | MySQL    | localhost:3306         |
 
-При первом запуске автоматически выполняются миграции и импорт словаря (~7200 слов: 12 категорий × 6 уровней × 100).
+При первом запуске Composer и npm устанавливают зависимости. После миграций пустая база заполняется готовым словарём из `back/src/Command/Data/`.
 
 Поток: **приветствие** → **настройка** (команды 2–4 → слова/время → сложности и категории) → игра.
 
@@ -42,11 +42,10 @@ docker compose up --build
 
 3. На **хосте Windows** (не внутри `docker exec` / контейнера `hat_frontend`) пробрось HTTPS к порту `5173`.
 
-Нужен [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) (без аккаунта Cloudflare). В проекте уже может быть `front/bin/cloudflared.exe`:
+Установи [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) в `PATH` или положи `cloudflared.exe` в `front/bin/` (аккаунт Cloudflare не нужен):
 
 ```powershell
-cd C:\vibe\hat\front
-npm run tunnel
+npm --prefix front run tunnel
 ```
 
 В консоли появится URL вида `https://….trycloudflare.com` — его и вставляй в настройки ВК.

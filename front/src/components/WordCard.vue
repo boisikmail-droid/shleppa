@@ -46,9 +46,10 @@ const textStyle = computed(() => {
 })
 
 const cardStyle = computed(() => ({
+  '--word-card-difficulty': color.value,
   color: color.value,
-  borderColor: color.value,
-  boxShadow: `0 8px 32px rgba(0,0,0,0.5), 0 0 24px ${color.value}22`,
+  borderColor: `var(--word-card-outline, ${color.value})`,
+  boxShadow: `var(--word-card-shadow, 0 8px 32px rgba(0,0,0,0.5), 0 0 24px ${color.value}22)`,
 }))
 </script>
 
@@ -64,6 +65,7 @@ const cardStyle = computed(() => ({
 }
 
 .word-card__text {
+  color: var(--word-card-ink, currentColor);
   max-width: 100%;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -75,5 +77,26 @@ const cardStyle = computed(() => ({
 .word-card__stars {
   margin-top: 12px;
   justify-content: center;
+}
+
+html[data-theme='noir'] .word-card__level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  opacity: 1;
+}
+
+html[data-theme='noir'] .word-card__level::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--word-card-difficulty);
 }
 </style>

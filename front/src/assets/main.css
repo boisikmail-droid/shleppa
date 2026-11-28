@@ -593,3 +593,54 @@ input[type="number"]:focus {
     padding: 28px 24px 40px;
   }
 }
+
+html[data-theme='noir'] :is(.page-title, .page-subtitle, .section-title, .score-card h2) {
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+html[data-theme='noir'] :is(.page-title, .score-card .score, .timer) {
+  text-shadow: none;
+}
+
+html[data-theme='noir'] :is(.page-subtitle, .section-title) {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+html[data-theme='noir'] .card::before {
+  content: none;
+}
+
+html[data-theme='noir'] .correction-table .status--ok {
+  color: #9cd5b0;
+}
+
+html[data-theme='noir'] :is(.button-primary, .button-secondary, .button-guess, .button-skip) {
+  min-height: 44px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+html[data-theme='noir'] .button-primary {
+  padding-block: 15px;
+}
+
+html[data-theme='noir'] :is(.button-guess, .button-skip) {
+  height: 72px;
+}
+
+html[data-theme='noir'] .timer {
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme='noir'] :is(button, a):focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme='noir'] .timer-critical {
+    animation: none;
+  }
+}
