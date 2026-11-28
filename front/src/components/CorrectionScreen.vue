@@ -7,7 +7,28 @@
 
     <div v-if="gameStore.syncError" class="error-msg">{{ gameStore.syncError }}</div>
 
-    <div class="card">
+    <div class="hint-box">
+      <strong>Как исправлять</strong><br />
+      «Верно» по ошибке — снимите галочку (0 баллов)<br />
+      «Пропуск», но угадали — поставьте галочку (+1)<br />
+      «Пропуск» и не угадали — галочку снять ({{ skipHint }})
+    </div>
+
+    <button
+      class="button-primary"
+      :disabled="!!gameStore.syncPhase"
+      @click="submit"
+    >
+      {{
+        gameStore.syncPhase === 'finishing'
+          ? 'Отправка...'
+          : gameStore.syncError
+            ? 'Отправить снова'
+            : 'Дальше'
+      }}
+    </button>
+
+    <div class="card correction__words">
       <table class="correction-table">
         <thead>
           <tr>
@@ -32,27 +53,6 @@
       </table>
       <p v-if="!items.length" class="correction__empty">За ход не было слов — можно продолжить.</p>
     </div>
-
-    <div class="hint-box">
-      <strong>Как исправлять</strong><br />
-      «Верно» по ошибке — снимите галочку (0 баллов)<br />
-      «Пропуск», но угадали — поставьте галочку (+1)<br />
-      «Пропуск» и не угадали — галочку снять ({{ skipHint }})
-    </div>
-
-    <button
-      class="button-primary"
-      :disabled="!!gameStore.syncPhase"
-      @click="submit"
-    >
-      {{
-        gameStore.syncPhase === 'finishing'
-          ? 'Отправка...'
-          : gameStore.syncError
-            ? 'Отправить снова'
-            : 'Дальше'
-      }}
-    </button>
   </div>
 </template>
 
@@ -114,6 +114,10 @@ async function submit() {
   letter-spacing: 0.06em;
   margin: 0;
   color: var(--gold);
+}
+
+.correction__words {
+  margin-top: 16px;
 }
 
 .correction__empty {
