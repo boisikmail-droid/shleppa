@@ -179,7 +179,7 @@ curl -I https://shleppa.online/
 ## Полезные команды
 
 ```bash
-docker compose -f docker/docker-compose.prod.yml logs -f
-docker compose -f docker/docker-compose.prod.yml ps
+docker compose -p hat --env-file docker/.env -f docker/docker-compose.prod.yml logs -f
+docker compose -p hat --env-file docker/.env -f docker/docker-compose.prod.yml ps
 bash deploy/deploy.sh   # ручной деплой на сервере
 ```
