@@ -41,33 +41,26 @@ sudo systemctl restart sshd
 
 ## 2. Подготовка сервера (один раз)
 
+Установи Docker Engine с плагином Compose по [инструкции Docker](https://docs.docker.com/engine/install/ubuntu/). Следующие команды выполняются от `root`.
+
 ```bash
-# Docker
-curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker $USER
-# перелогинься или: newgrp docker
+apt update && apt install -y git
 
-# Git
-sudo apt update && sudo apt install -y git
-
-# Клонировать репозиторий (deploy key с сервера должен быть в GitHub → Settings → Deploy keys)
-sudo mkdir -p /opt/hat
-sudo chown $USER:$USER /opt/hat
-git clone git@github.com:YOUR_USER/YOUR_REPO.git /opt/hat
+# Клонировать публичный репозиторий
+git clone https://github.com/boisikmail-droid/shleppa.git /opt/hat
 
 # env для продакшена (пароли поменяй!)
-cat > /opt/hat/docker/.env << 'EOF'
+(umask 077; cat > /opt/hat/docker/.env << 'EOF'
 MYSQL_ROOT_PASSWORD=сложный_пароль_root
 MYSQL_PASSWORD=сложный_пароль_user
 HTTP_PORT=80
 CORS_ALLOW_ORIGIN=*
 EOF
-
-chmod +x /opt/hat/deploy/deploy.sh
+)
 
 # Первый запуск
 cd /opt/hat
-docker compose -f docker/docker-compose.prod.yml up --build -d
+bash deploy/deploy.sh
 ```
 
 ### Firewall — открыть HTTP
@@ -86,25 +79,29 @@ sudo ufw enable
 
 ### Ключ для GitHub Actions → сервер
 
-На сервере (или локально) создай **отдельную** пару для деплоя:
+Локально создай отдельную пару для GitHub Actions:
 
 ```bash
 ssh-keygen -t ed25519 -f deploy_key -N ""
 ```
 
-- `deploy_key.pub` → в `~/.ssh/authorized_keys` на сервере
-- `deploy_key` (приватный) → секрет в GitHub
+На сервере установи обработчик SSH-команды:
+
+```bash
+sudo install -m 0700 /opt/hat/deploy/ssh-deploy.sh /usr/local/sbin/shleppa-deploy
+```
+
+В `/root/.ssh/authorized_keys` добавь открытый ключ `deploy_key.pub` с префиксом `restrict,command="/usr/local/sbin/shleppa-deploy" `.
 
 ### Секреты репозитория (GitHub → Settings → Secrets → Actions)
 
 | Секрет | Значение |
 |--------|----------|
-| `SERVER_HOST` | IP или домен сервера |
-| `SERVER_USER` | пользователь SSH (например `ubuntu`) |
-| `DEPLOY_SSH_KEY` | содержимое приватного `deploy_key` |
-| `SERVER_PORT` | `22` (если нестандартный — укажи свой) |
+| `SHLEPPA_SERVER_HOST` | IP или домен сервера |
+| `SHLEPPA_SERVER_HOST_KEY` | первые два поля из `/etc/ssh/ssh_host_ed25519_key.pub` на сервере |
+| `SHLEPPA_DEPLOY_SSH_KEY` | содержимое приватного `deploy_key` |
 
-После push в `main` workflow `.github/workflows/deploy.yml` зайдёт по SSH и выполнит `deploy/deploy.sh`.
+После push в `main` GitHub Actions выполнит команду `deploy` на сервере. Workflow также можно запустить вручную из вкладки Actions.
 
 ---
 
@@ -133,12 +130,12 @@ sudo ufw enable
 В `docker/.env`:
 
 ```bash
-HTTP_PORT=8080
+HTTP_PORT=127.0.0.1:8080
 ```
 
 ```bash
 cd /opt/hat
-docker compose -f docker/docker-compose.prod.yml up -d
+bash deploy/deploy.sh
 curl -I http://127.0.0.1:8080/
 ```
 
@@ -177,15 +174,7 @@ curl -I https://shleppa.online/
 
 ## Поведение деплоя
 
-`deploy/deploy.sh` при каждом деплое:
-
-1. тянет `main` и пересобирает контейнеры
-2. **полностью очищает таблицы БД**
-3. накатывает миграции заново
-4. заливает свежий словарь (`app:import-words`)
-5. прогревает кеш и проверяет `POST /api/session/start`
-
-Старые игры на сервере после деплоя не сохраняются.
+`ssh-deploy.sh` обновляет рабочую копию из `main` через fast-forward. `deploy.sh` пересобирает контейнеры и проверяет главную страницу и API. При старте backend применяет миграции и заполняет словарём пустую базу. Существующие партии сохраняются в томе `hat_mysql_data`.
 
 ## Полезные команды
 

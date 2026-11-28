@@ -3,17 +3,31 @@ name: Deploy to server
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: shleppa-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: 22
-          script: |
-            bash /opt/hat/deploy/deploy.sh
+        env:
+          SERVER_HOST: ${{ secrets.SHLEPPA_SERVER_HOST }}
+          SERVER_HOST_KEY: ${{ secrets.SHLEPPA_SERVER_HOST_KEY }}
+          DEPLOY_SSH_KEY: ${{ secrets.SHLEPPA_DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir=$(mktemp -d "$RUNNER_TEMP/shleppa-ssh.XXXXXX")
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s %s\n' "$SERVER_HOST" "$SERVER_HOST_KEY" > "$ssh_dir/known_hosts"
+          ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 "root@$SERVER_HOST" deploy

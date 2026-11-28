@@ -29,7 +29,6 @@ services:
       APP_DEBUG: 0
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-*}
     volumes:
-      - ../back:/var/www/html
       - symfony_var_cache:/var/www/html/var/cache
       - symfony_var_log:/var/www/html/var/log
     depends_on:
